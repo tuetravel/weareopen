@@ -132,13 +132,20 @@ describe("getOpeningHours", () => {
       openHour: 8,
       closeHour: 16,
       cacheTtlMinutes: 60,
+      checkPublicHolidays: true,
     });
   });
 
   it("returns stored settings from blob", async () => {
-    const settings = { timezone: "America/New_York", openHour: 9, closeHour: 17 };
+    const settings = { timezone: "America/New_York", openHour: 9, closeHour: 17, checkPublicHolidays: false };
     mockBlob(settings as any);
     expect(await getOpeningHours()).toEqual(settings);
+  });
+
+  it("defaults checkPublicHolidays to true for legacy stored settings", async () => {
+    const legacySettings = { timezone: "America/New_York", openHour: 9, closeHour: 17, cacheTtlMinutes: 60 };
+    mockBlob(legacySettings as any);
+    expect(await getOpeningHours()).toEqual({ ...legacySettings, checkPublicHolidays: true });
   });
 
   it("returns defaults on fetch error", async () => {
@@ -148,6 +155,7 @@ describe("getOpeningHours", () => {
       openHour: 8,
       closeHour: 16,
       cacheTtlMinutes: 60,
+      checkPublicHolidays: true,
     });
   });
 });
@@ -160,7 +168,7 @@ describe("setOpeningHours", () => {
   });
 
   it("writes settings to the correct blob key", async () => {
-    const settings = { timezone: "Europe/London", openHour: 9, closeHour: 17 };
+    const settings = { timezone: "Europe/London", openHour: 9, closeHour: 17, cacheTtlMinutes: 60, checkPublicHolidays: true };
     await setOpeningHours(settings);
     expect(put).toHaveBeenCalledWith(
       "opening-hours.json",
@@ -174,7 +182,7 @@ describe("setOpeningHours", () => {
     mockEmpty();
     await getOpeningHours();
     // Write new settings — clears cache
-    const newSettings = { timezone: "America/New_York", openHour: 9, closeHour: 17 };
+    const newSettings = { timezone: "America/New_York", openHour: 9, closeHour: 17, cacheTtlMinutes: 60, checkPublicHolidays: true };
     await setOpeningHours(newSettings);
     // Next read should go to blob, not return stale cached defaults
     mockBlob(newSettings as any);

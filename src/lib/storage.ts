@@ -13,6 +13,7 @@ export interface OpeningHours {
   openHour: number;
   closeHour: number;
   cacheTtlMinutes: number; // 0 = no cache
+  checkPublicHolidays: boolean;
 }
 
 const DEFAULT_OPENING_HOURS: OpeningHours = {
@@ -20,6 +21,7 @@ const DEFAULT_OPENING_HOURS: OpeningHours = {
   openHour: 8,
   closeHour: 16,
   cacheTtlMinutes: 60,
+  checkPublicHolidays: true,
 };
 
 const OPENING_HOURS_KEY = "opening-hours.json";
@@ -112,6 +114,8 @@ async function readOpeningHours(): Promise<OpeningHours> {
       headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
     });
     const value: OpeningHours = await res.json();
+    // Legacy stored settings may predate this field — default to the old behavior.
+    value.checkPublicHolidays ??= true;
     const ttlMs = value.cacheTtlMinutes * 60_000;
     openingHoursCache = ttlMs > 0 ? { value, expiresAt: Date.now() + ttlMs } : null;
     return value;

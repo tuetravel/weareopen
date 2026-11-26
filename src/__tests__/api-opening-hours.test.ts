@@ -13,7 +13,13 @@ import { GET, PUT } from "@/app/api/admin/opening-hours/route";
 
 const API_KEY = "test-secret";
 const AUTH = { Authorization: `Bearer ${API_KEY}` };
-const DEFAULT_HOURS = { timezone: "Europe/Copenhagen", openHour: 8, closeHour: 16, cacheTtlMinutes: 5 };
+const DEFAULT_HOURS = {
+  timezone: "Europe/Copenhagen",
+  openHour: 8,
+  closeHour: 16,
+  cacheTtlMinutes: 5,
+  checkPublicHolidays: true,
+};
 
 function req(method: string, headers: Record<string, string> = {}, body?: unknown) {
   return new NextRequest("http://localhost/api/admin/opening-hours", {
@@ -101,9 +107,21 @@ describe("PUT /api/admin/opening-hours", () => {
   });
 
   it("accepts a valid non-default timezone", async () => {
-    const body = { timezone: "America/New_York", openHour: 9, closeHour: 17, cacheTtlMinutes: 5 };
+    const body = { timezone: "America/New_York", openHour: 9, closeHour: 17, cacheTtlMinutes: 5, checkPublicHolidays: true };
     const res = await PUT(req("PUT", AUTH, body));
     expect(res.status).toBe(200);
+  });
+
+  it("returns 400 for non-boolean checkPublicHolidays", async () => {
+    const res = await PUT(req("PUT", AUTH, { ...DEFAULT_HOURS, checkPublicHolidays: "yes" }));
+    expect(res.status).toBe(400);
+  });
+
+  it("accepts checkPublicHolidays set to false", async () => {
+    const body = { ...DEFAULT_HOURS, checkPublicHolidays: false };
+    const res = await PUT(req("PUT", AUTH, body));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(body);
   });
 
   it("returns 400 for non-integer cacheTtlMinutes", async () => {

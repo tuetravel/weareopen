@@ -43,14 +43,20 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  let body: { timezone?: unknown; openHour?: unknown; closeHour?: unknown; cacheTtlMinutes?: unknown };
+  let body: {
+    timezone?: unknown;
+    openHour?: unknown;
+    closeHour?: unknown;
+    cacheTtlMinutes?: unknown;
+    checkPublicHolidays?: unknown;
+  };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { timezone, openHour, closeHour, cacheTtlMinutes } = body;
+  const { timezone, openHour, closeHour, cacheTtlMinutes, checkPublicHolidays } = body;
 
   if (typeof timezone !== "string" || !isValidTimezone(timezone)) {
     return NextResponse.json(
@@ -82,8 +88,14 @@ export async function PUT(req: NextRequest) {
       { status: 400 }
     );
   }
+  if (typeof checkPublicHolidays !== "boolean") {
+    return NextResponse.json(
+      { error: "checkPublicHolidays must be a boolean" },
+      { status: 400 }
+    );
+  }
 
-  const hours: OpeningHours = { timezone, openHour, closeHour, cacheTtlMinutes };
+  const hours: OpeningHours = { timezone, openHour, closeHour, cacheTtlMinutes, checkPublicHolidays };
   try {
     await setOpeningHours(hours);
   } catch (err) {

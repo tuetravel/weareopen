@@ -12,6 +12,7 @@ interface OpeningHours {
   openHour: number;
   closeHour: number;
   cacheTtlMinutes: number;
+  checkPublicHolidays: boolean;
 }
 
 export default function AdminPage() {
@@ -23,6 +24,7 @@ export default function AdminPage() {
   const [openInput, setOpenInput] = useState("");
   const [closeInput, setCloseInput] = useState("");
   const [cacheInput, setCacheInput] = useState("");
+  const [checkHolidaysInput, setCheckHolidaysInput] = useState(true);
   const [newDate, setNewDate] = useState("");
   const [newReason, setNewReason] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +50,7 @@ export default function AdminPage() {
       setOpenInput(String(h.openHour));
       setCloseInput(String(h.closeHour));
       setCacheInput(String(h.cacheTtlMinutes));
+      setCheckHolidaysInput(h.checkPublicHolidays);
       setConnected(true);
     } else {
       setError("Wrong API key.");
@@ -66,12 +69,14 @@ export default function AdminPage() {
         openHour: parseInt(openInput, 10),
         closeHour: parseInt(closeInput, 10),
         cacheTtlMinutes: parseInt(cacheInput, 10),
+        checkPublicHolidays: checkHolidaysInput,
       }),
     });
     if (res.ok) {
       const saved: OpeningHours = await res.json();
       setHours(saved);
       setCacheInput(String(saved.cacheTtlMinutes));
+      setCheckHolidaysInput(saved.checkPublicHolidays);
       setStatus("Opening hours saved.");
     } else {
       try {
@@ -160,7 +165,7 @@ export default function AdminPage() {
         <h2 className="text-lg font-semibold mb-1">Opening Hours</h2>
         {hours && (
           <p className="text-sm text-gray-500 mb-3">
-            Current: {hours.openHour}:00 – {hours.closeHour}:00 ({hours.timezone}) · cache {hours.cacheTtlMinutes === 0 ? "off" : `${hours.cacheTtlMinutes} min`}
+            Current: {hours.openHour}:00 – {hours.closeHour}:00 ({hours.timezone}) · cache {hours.cacheTtlMinutes === 0 ? "off" : `${hours.cacheTtlMinutes} min`} · public holidays {hours.checkPublicHolidays ? "on" : "off"}
           </p>
         )}
         <form onSubmit={handleSaveHours} className="space-y-3">
@@ -210,6 +215,14 @@ export default function AdminPage() {
               Save
             </button>
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={checkHolidaysInput}
+              onChange={(e) => setCheckHolidaysInput(e.target.checked)}
+            />
+            Check Danish public holidays (Kalendarium)
+          </label>
         </form>
       </section>
 

@@ -22,7 +22,13 @@ describe("isOpen", () => {
     vi.useFakeTimers();
     vi.mocked(isPublicHoliday).mockResolvedValue({ holiday: false });
     vi.mocked(isSpecialClosingDay).mockResolvedValue({ closed: false });
-    vi.mocked(getOpeningHours).mockResolvedValue({ timezone: "Europe/Copenhagen", openHour: 8, closeHour: 16 });
+    vi.mocked(getOpeningHours).mockResolvedValue({
+      timezone: "Europe/Copenhagen",
+      openHour: 8,
+      closeHour: 16,
+      cacheTtlMinutes: 60,
+      checkPublicHolidays: true,
+    });
   });
 
   afterEach(() => {
@@ -92,6 +98,8 @@ describe("isOpen", () => {
       timezone: "Europe/Copenhagen",
       openHour: 11,
       closeHour: 16,
+      cacheTtlMinutes: 60,
+      checkPublicHolidays: true,
     });
     expect(await isOpen()).toEqual({ open: false, reason: "outside hours" });
   });
@@ -102,7 +110,22 @@ describe("isOpen", () => {
       timezone: "Europe/Copenhagen",
       openHour: 8,
       closeHour: 14,
+      cacheTtlMinutes: 60,
+      checkPublicHolidays: true,
     });
     expect(await isOpen()).toEqual({ open: false, reason: "outside hours" });
+  });
+
+  it("skips the Kalendarium check when checkPublicHolidays is disabled", async () => {
+    vi.setSystemTime(MON_10AM);
+    vi.mocked(getOpeningHours).mockResolvedValue({
+      timezone: "Europe/Copenhagen",
+      openHour: 8,
+      closeHour: 16,
+      cacheTtlMinutes: 60,
+      checkPublicHolidays: false,
+    });
+    expect(await isOpen()).toEqual({ open: true });
+    expect(isPublicHoliday).not.toHaveBeenCalled();
   });
 });
